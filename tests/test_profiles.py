@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import FrozenInstanceError
 from unittest.mock import Mock
 
@@ -108,3 +109,11 @@ def test_unknown_application_is_rejected_without_fallback() -> None:
     """Profile selection remains explicit and never probes another application."""
     with pytest.raises(ValueError, match="Unsupported Tuya mobile application"):
         get_mobile_app_profile("unknown")
+
+
+@pytest.mark.parametrize("application", list(TuyaMobileApp))
+def test_an_application_is_its_own_name_everywhere(application: TuyaMobileApp) -> None:
+    """A log line, a request and a stored setting all hold the plain name."""
+    assert str(application) == f"{application}" == application.value == application
+    assert json.loads(json.dumps({"app": application})) == {"app": application.value}
+    assert get_mobile_app_profile(str(application)) is get_mobile_app_profile(application)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from enum import Enum
+from enum import StrEnum
 from types import MappingProxyType
 
 from .models import TuyaMobileAppProfile
@@ -11,7 +11,7 @@ from .models import TuyaMobileAppProfile
 __all__ = ["TuyaMobileApp", "get_mobile_app_profile"]
 
 
-class TuyaMobileApp(str, Enum):
+class TuyaMobileApp(StrEnum):
     """Official Tuya mobile applications with bundled profiles.
 
     Use ``.value`` whenever a member crosses a serialization or request boundary.

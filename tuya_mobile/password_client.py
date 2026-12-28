@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import re
 from collections.abc import Iterable
@@ -252,7 +251,7 @@ class TuyaPasswordClient(TuyaMobileClient):
     ) -> dict[str, Any]:
         try:
             return await self._call(action, payload, version=version)
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+        except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             raise TuyaMobileTransportError(
                 f"Tuya mobile endpoint failed for {action}"
             ) from error

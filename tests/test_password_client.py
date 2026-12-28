@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from dataclasses import replace
 from unittest.mock import AsyncMock, Mock
@@ -202,7 +201,7 @@ async def test_phone_login_has_a_hard_attempt_budget(
 
 @pytest.mark.parametrize(
     "timeout",
-    [asyncio.TimeoutError(), aiohttp.ServerTimeoutError()],
+    [TimeoutError(), aiohttp.ServerTimeoutError()],
 )
 async def test_timeout_is_typed_and_never_retries_a_password_submission(
     profile: TuyaMobileAppProfile,

@@ -16,7 +16,8 @@ import logging
 import os
 import time
 import uuid
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any
+from collections.abc import Iterable
 
 import aiohttp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -37,7 +38,7 @@ def _swap_md5(value: str) -> str:
     return digest[8:16] + digest[0:8] + digest[24:32] + digest[16:24]
 
 
-def canonical_string(params: Dict[str, str]) -> str:
+def canonical_string(params: dict[str, str]) -> str:
     parts = []
     for key in sorted(params):
         value = params[key]
@@ -48,13 +49,13 @@ def canonical_string(params: Dict[str, str]) -> str:
     return "||".join(parts)
 
 
-def _encrypt(key: bytes, payload: Dict[str, Any]) -> str:
+def _encrypt(key: bytes, payload: dict[str, Any]) -> str:
     nonce = os.urandom(12)
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
     return base64.b64encode(nonce + AESGCM(key).encrypt(nonce, body, None)).decode()
 
 
-def _decrypt(key: bytes, value: str) -> Dict[str, Any]:
+def _decrypt(key: bytes, value: str) -> dict[str, Any]:
     raw = base64.b64decode(value)
     plain = AESGCM(key).decrypt(raw[:12], raw[12:], None)
     try:
@@ -64,7 +65,7 @@ def _decrypt(key: bytes, value: str) -> Dict[str, Any]:
     return json.loads(plain.decode())
 
 
-def _walk(value: Any) -> Iterable[Dict[str, Any]]:
+def _walk(value: Any) -> Iterable[dict[str, Any]]:
     if isinstance(value, dict):
         yield value
         for child in value.values():
@@ -85,19 +86,19 @@ class TuyaMobileClient:
         signer,
         session: aiohttp.ClientSession,
         *,
-        app_id: Optional[str] = None,
+        app_id: str | None = None,
         device_id: str = "",
         request_timeout: float = 20,
-        profile: Optional[TuyaMobileAppProfile] = None,
+        profile: TuyaMobileAppProfile | None = None,
     ) -> None:
         self.signer = signer
         self.session = session
         # App identity comes from the signer (which holds the app credentials)
         # unless overridden explicitly.
         self.app_id = app_id or getattr(signer, "app_id", "") or ""
-        self.sid: Optional[str] = None
-        self.ecode: Optional[str] = None
-        self.uid: Optional[str] = None
+        self.sid: str | None = None
+        self.ecode: str | None = None
+        self.uid: str | None = None
         self.mobile_url = self.BASE_URL
         # Tuya validates a stable installation ID; supply the captured value.
         self.device_id = device_id or os.environ.get("PETSERIES_TUYA_DEVICE_ID", "")
@@ -105,13 +106,13 @@ class TuyaMobileClient:
         self.profile = profile
 
     async def _call(
-        self, action: str, payload: Dict[str, Any], *, version: str = "1.0"
-    ) -> Dict[str, Any]:
+        self, action: str, payload: dict[str, Any], *, version: str = "1.0"
+    ) -> dict[str, Any]:
         request_id = str(uuid.uuid4())
         key = await asyncio.to_thread(self.signer.derive_key, request_id, self.ecode)
         encrypted = _encrypt(key, payload)
         profile = self.profile
-        params: Dict[str, str] = {
+        params: dict[str, str] = {
             "a": action,
             "v": version,
             "clientId": self.app_id,
@@ -161,7 +162,7 @@ class TuyaMobileClient:
         return _decrypt(key, envelope["result"])
 
     async def login_with_jwt(self, id_token: str, country_code: str = "",
-                             platform: str = "PhilipsDA") -> Dict[str, Any]:
+                             platform: str = "PhilipsDA") -> dict[str, Any]:
         """Third-party (JWT) login. ``platform`` is the app's third-party tag."""
         result = await self._call(
             "thing.m.user.third.login",
@@ -173,7 +174,7 @@ class TuyaMobileClient:
                 "options": '{"group": 1}',
             },
         )
-        data: Dict[str, Any] = result
+        data: dict[str, Any] = result
         while isinstance(data.get("result"), dict):
             data = data["result"]
         self.sid = data.get("sid") or data.get("session") or data.get("sessionId")
@@ -196,7 +197,7 @@ class TuyaMobileClient:
     # Back-compat alias (petsseries historically called this name).
     login_with_philips_token = login_with_jwt
 
-    async def get_local_keys(self, device_ids: List[str]) -> List[Dict[str, Any]]:
+    async def get_local_keys(self, device_ids: list[str]) -> list[dict[str, Any]]:
         homes = await self._call("m.life.home.space.list", {})
         wanted = set(device_ids)
         records = []
@@ -220,7 +221,7 @@ class TuyaMobileClient:
         unique = {(str(i.get("device_id")), str(i.get("local_key"))): i for i in records}
         return list(unique.values())
 
-    async def get_device_status(self, device_id: str, gateway_id: str = "") -> Dict[str, Any]:
+    async def get_device_status(self, device_id: str, gateway_id: str = "") -> dict[str, Any]:
         result = await self._call("s.m.dev.dp.get", {"devId": device_id, "gwId": gateway_id})
         if result.get("success") is False or result.get("errorCode") or result.get("errorMsg"):
             raise RuntimeError(
@@ -229,7 +230,7 @@ class TuyaMobileClient:
             )
         return result
 
-    async def publish_dps(self, device_id: str, dps: Dict[str, Any], gateway_id: str = "") -> Dict[str, Any]:
+    async def publish_dps(self, device_id: str, dps: dict[str, Any], gateway_id: str = "") -> dict[str, Any]:
         result = await self._call(
             "thing.m.device.dp.publish",
             {"devId": device_id, "gwId": gateway_id, "dps": json.dumps(dps, separators=(",", ":"))},

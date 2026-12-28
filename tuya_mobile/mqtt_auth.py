@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from typing import Optional
 
 
 def _md5hex(value: str) -> str:
@@ -50,7 +49,7 @@ def mqtt_username(app_id: str, ch_key: str, sid: str, ecode: str,
     return f"{partner_id}_v1_{app_id}_{ch_key}_mb_{sid}{tail}"
 
 
-def mqtt_client_id(package: str, *, installation_id: Optional[str] = None,
+def mqtt_client_id(package: str, *, installation_id: str | None = None,
                    tag: str = "DEFAULT") -> str:
     """Create a mobile MQTT client ID in the SDK's accepted shape.
 

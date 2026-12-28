@@ -31,7 +31,6 @@ import os
 import subprocess
 import urllib.request
 from pathlib import Path
-from typing import Optional
 
 
 class NativeSignerError(RuntimeError):
@@ -79,7 +78,7 @@ class PurePythonTuyaSigner:
             self._signing_key(), canonical.encode(), hashlib.sha256
         ).hexdigest()
 
-    def derive_key(self, request_id: str, ecode: Optional[str]) -> bytes:
+    def derive_key(self, request_id: str, ecode: str | None) -> bytes:
         """Return the 16-byte per-request AES key."""
         g = self.global_material()
         message = g if not ecode else f"{g}_{ecode}"
@@ -108,13 +107,13 @@ class NativeTuyaSigner:
 
     def __init__(
         self,
-        command: "str | os.PathLike[str]",
+        command: str | os.PathLike[str],
         *,
         app_id: str,
         app_secret: str,
         cert_sha256: str,
-        key_global: Optional[str] = None,
-        android_root: "Optional[str | os.PathLike[str]]" = None,
+        key_global: str | None = None,
+        android_root: str | os.PathLike[str] | None = None,
         service_token: str = "",
     ) -> None:
         raw = str(command)
@@ -128,8 +127,8 @@ class NativeTuyaSigner:
         if key_global:
             self.environment["TUYA_KEY_GLOBAL"] = key_global
 
-    def _run(self, operation: str, *arguments: str, stdin: Optional[str] = None,
-             extra_env: Optional[dict] = None) -> str:
+    def _run(self, operation: str, *arguments: str, stdin: str | None = None,
+             extra_env: dict | None = None) -> str:
         if self.command.startswith(("http://", "https://")):
             payload = {
                 "operation": operation, "arguments": list(arguments),
@@ -172,7 +171,7 @@ class NativeTuyaSigner:
     def sign(self, canonical: str) -> str:
         return self._run("sign", extra_env={"TUYA_CANONICAL_STRING": canonical})
 
-    def derive_key(self, request_id: str, ecode: Optional[str]) -> bytes:
+    def derive_key(self, request_id: str, ecode: str | None) -> bytes:
         value = self._run("key", request_id, ecode or "-")
         try:
             result = bytes.fromhex(value)
